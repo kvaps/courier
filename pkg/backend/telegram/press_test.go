@@ -287,7 +287,7 @@ func TestSendWithChoicesDrawsThemUnderTheQuotedQuestion(t *testing.T) {
 	}
 	e, _ := url.QueryUnescape(edits[0])
 	e = strings.NewReplacer(`\u003c`, "<", `\u003e`, ">").Replace(e)
-	for _, want := range []string{"message_id=41", "Ship it?", "<details><summary>🧭 мой вывод", "Неверно, если CI красный"} {
+	for _, want := range []string{"message_id=41", "Ship it?", "<blockquote expandable>**🧭 мой вывод", "Неверно, если CI красный"} {
 		if !strings.Contains(e, want) {
 			t.Errorf("the post is missing %q: %s", want, e)
 		}

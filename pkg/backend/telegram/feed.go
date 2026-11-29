@@ -470,7 +470,7 @@ func (f *feed) setAdvice(post int, summary, advice string) {
 }
 
 // render is a post's full Markdown: header, its words, and the drafted answer
-// as a collapsible block — visible on the post itself, out of the way until
+// as an expandable quote — visible on the post itself, out of the way until
 // opened.
 func (f *feed) render(post int) (string, bool) {
 	f.mu.Lock()
@@ -481,8 +481,11 @@ func (f *feed) render(post int) (string, bool) {
 	}
 	out := withHeader(p.Header, p.Text)
 	if strings.TrimSpace(p.Advice) != "" {
+		// Telegram's expandable quote: the first lines show, an arrow opens
+		// the rest. The summary leads, so the collapsed quote already says
+		// what is offered.
 		sum := strings.NewReplacer("<", "‹", ">", "›").Replace(p.AdviceSummary)
-		out += "\n\n<details><summary>" + sum + "</summary>\n\n" + p.Advice + "\n\n</details>"
+		out += "\n\n<blockquote expandable>**" + sum + "**\n\n" + p.Advice + "</blockquote>"
 	}
 	return out, true
 }
