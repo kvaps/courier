@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -287,6 +288,7 @@ func (b *Backend) Send(ctx context.Context, ref backend.ThreadRef, out backend.O
 			return backend.MessageRef{}, err
 		}
 		b.feed.addPost(id, key, header)
+		b.feed.setText(id, text)
 		b.feed.setMarkup(id, markup)
 		b.sending.Add(-1)
 		first = postRef(ref, id)
@@ -314,10 +316,26 @@ func (b *Backend) Send(ctx context.Context, ref backend.ThreadRef, out backend.O
 	// A drafted answer's buttons go on the question's post itself, above the
 	// comment button, so the reader decides without opening the thread; the
 	// words behind each button go under the post as the comment.
-	if markup != "" && !out.ReplyTo.Zero() && under > 0 {
+	if markup != "" && !out.ReplyTo.Zero() && under > 0 && !b.feed.hasText(under) {
+		// A post from before its words were kept cannot be re-rendered: the
+		// draft goes under it as a comment, its buttons still on the post.
 		b.feed.setMarkup(under, markup)
 		defer b.showCommentButton(ctx, under)
 		markup = ""
+	}
+	if markup != "" && !out.ReplyTo.Zero() && under > 0 {
+		// The draft is shown inside the question's post, collapsed, with its
+		// buttons on the post: the reader sees the offer without opening the
+		// thread, and the post stays one message.
+		b.feed.setAdvice(under, adviceSummary(out.Body.Text, out.Body.Text), text)
+		b.feed.setMarkup(under, markup)
+		if md, ok := b.feed.render(under); ok {
+			if err := b.api.editRichText(ctx, channel, under, md); err != nil {
+				return backend.MessageRef{}, api.NewBackendError("telegram: could not show the draft in its post: %v", err)
+			}
+		}
+		b.showCommentButton(ctx, under)
+		return backend.MessageRef{Thread: ref, ID: "d" + strconv.Itoa(under)}, nil
 	}
 	if text != "" {
 		id, embedded, err := b.sendWithImages(ctx, group, text, images, copyID, markup, true)
@@ -417,7 +435,18 @@ func (b *Backend) Edit(ctx context.Context, ref backend.MessageRef, text string)
 	chatID := group
 	if isPost {
 		chatID = channel
-		text = withHeader(b.feed.header(id), text)
+		// A post is re-rendered whole: an edit to the question keeps the
+		// drafted answer under it, and an edit to the draft keeps the question.
+		if strings.HasPrefix(ref.ID, "d") {
+			b.feed.setAdvice(id, adviceSummary(text, text), text)
+		} else {
+			b.feed.setText(id, text)
+		}
+		if md, ok := b.feed.render(id); ok && (b.feed.hasText(id) || !strings.HasPrefix(ref.ID, "d")) {
+			text = md
+		} else {
+			text = withHeader(b.feed.header(id), text)
+		}
 	}
 	if isPost {
 		// An edit is a post becoming final: its own buttons go, the comment

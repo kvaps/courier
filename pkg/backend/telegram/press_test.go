@@ -264,26 +264,33 @@ func TestSendWithoutChoicesDrawsNoKeyboard(t *testing.T) {
 
 func TestSendWithChoicesDrawsThemUnderTheQuotedQuestion(t *testing.T) {
 	tg, stub := connected(t, map[string]any{"chat": "-100123"})
-	_, err := tg.Send(context.Background(), "7", backend.Outgoing{
-		Text:    "Draft by the orchestrator:",
+	tg.feed.setText(41, "Ship it?")
+	ref, err := tg.Send(context.Background(), "7", backend.Outgoing{
+		Text:    "мой вывод: выкатывать. Неверно, если CI красный.",
+		Body:    api.Body{Text: "мой вывод: выкатывать. Неверно, если CI красный."},
 		ReplyTo: backend.MessageRef{Thread: "7", ID: "p41"},
 		Choices: []api.Choice{{ID: "send", Label: "Send", Answer: "yes", Ref: "c-1"}},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	sends := stub.sent()
-	if len(sends) != 1 {
-		t.Fatalf("sendMessage called %d times", len(sends))
+	if ref.ID != "d41" {
+		t.Errorf("a draft shown in its post is referenced as %q", ref.ID)
 	}
-	// The words go under the post it answers, as a reply to the post's copy...
-	for _, want := range []string{"chat_id=-100456", `"message_id":7`, "Draft by the orchestrator"} {
-		if !strings.Contains(sends[0], want) {
-			t.Errorf("the drafted answer is missing %q: %s", want, sends[0])
+	if sends := stub.sent(); len(sends) != 0 {
+		t.Errorf("the draft went as a separate message: %v", sends)
+	}
+	// The post is rewritten with the draft inside it, collapsed...
+	edits := stub.calledWith("editMessageText")
+	if len(edits) != 1 {
+		t.Fatalf("the post was not rewritten: %v", edits)
+	}
+	e, _ := url.QueryUnescape(edits[0])
+	e = strings.NewReplacer(`\u003c`, "<", `\u003e`, ">").Replace(e)
+	for _, want := range []string{"message_id=41", "Ship it?", "<details><summary>🧭 мой вывод", "Неверно, если CI красный"} {
+		if !strings.Contains(e, want) {
+			t.Errorf("the post is missing %q: %s", want, e)
 		}
-	}
-	if strings.Contains(sends[0], "callback_data") {
-		t.Errorf("the buttons stayed in the comment: %s", sends[0])
 	}
 	// ...and the buttons go on the post itself, above the comment button.
 	marks := stub.calledWith("editMessageReplyMarkup")
@@ -291,13 +298,8 @@ func TestSendWithChoicesDrawsThemUnderTheQuotedQuestion(t *testing.T) {
 		t.Fatalf("the post's buttons were not set: %v", marks)
 	}
 	m, _ := url.QueryUnescape(marks[0])
-	for _, want := range []string{"message_id=41", `"callback_data":"c-1"`, "?thread=7"} {
-		if !strings.Contains(m, want) {
-			t.Errorf("the post's buttons are missing %q: %s", want, m)
-		}
-	}
-	if strings.Index(m, "c-1") > strings.Index(m, "?thread=") {
-		t.Errorf("the draft's buttons should sit above the comment button: %s", m)
+	if !strings.Contains(m, `"callback_data":"c-1"`) || strings.Index(m, "c-1") > strings.Index(m, "?thread=") {
+		t.Errorf("the post's buttons = %s", m)
 	}
 }
 

@@ -60,6 +60,12 @@ type feedPost struct {
 	// Markup is the post's own buttons (a drafted answer's choices), kept so
 	// the comment button can be added below them rather than replace them.
 	Markup string `json:"markup,omitempty"`
+	// Text is the post's own words, without the header; Advice is a drafted
+	// answer shown inside the post as a collapsible block under them. Both are
+	// kept so either can change without losing the other.
+	Text          string `json:"text,omitempty"`
+	Advice        string `json:"advice,omitempty"`
+	AdviceSummary string `json:"adviceSummary,omitempty"`
 }
 
 type feedState struct {
@@ -296,6 +302,14 @@ func commentRef(thread backend.ThreadRef, id int) backend.MessageRef {
 
 // parseRef splits a message reference into which chat it lives in and its id.
 func parseRef(id string) (post bool, n int, err error) {
+	if len(id) >= 2 && id[0] == 'd' {
+		// A drafted answer shown inside its question's post.
+		n, err = strconv.Atoi(id[1:])
+		if err != nil {
+			return false, 0, api.NewInvalid("telegram message ref %q is not a feed reference", id)
+		}
+		return true, n, nil
+	}
 	if len(id) < 2 || (id[0] != 'p' && id[0] != 'c') {
 		return false, 0, api.NewInvalid("telegram message ref %q is not a feed reference", id)
 	}
@@ -435,4 +449,66 @@ func (f *feed) buttonsOf(post int) (markup string, copyID int, ok bool) {
 		return "", 0, false
 	}
 	return p.Markup, p.Copy, true
+}
+
+func (f *feed) setText(post int, text string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if p, ok := f.st.Posts[post]; ok {
+		p.Text = text
+		f.save()
+	}
+}
+
+func (f *feed) setAdvice(post int, summary, advice string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if p, ok := f.st.Posts[post]; ok {
+		p.AdviceSummary, p.Advice = summary, advice
+		f.save()
+	}
+}
+
+// render is a post's full Markdown: header, its words, and the drafted answer
+// as a collapsible block — visible on the post itself, out of the way until
+// opened.
+func (f *feed) render(post int) (string, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	p, ok := f.st.Posts[post]
+	if !ok {
+		return "", false
+	}
+	out := withHeader(p.Header, p.Text)
+	if strings.TrimSpace(p.Advice) != "" {
+		sum := strings.NewReplacer("<", "‹", ">", "›").Replace(p.AdviceSummary)
+		out += "\n\n<details><summary>" + sum + "</summary>\n\n" + p.Advice + "\n\n</details>"
+	}
+	return out, true
+}
+
+// adviceSummary is the always-visible line of a drafted answer: who offers it
+// and its first line, short enough to read on a phone without opening it.
+func adviceSummary(by, text string) string {
+	first := strings.TrimSpace(text)
+	if i := strings.IndexByte(first, '\n'); i >= 0 {
+		first = first[:i]
+	}
+	first = strings.Trim(first, " *_:")
+	if r := []rune(first); len(r) > 90 {
+		first = string(r[:89]) + "…"
+	}
+	if first == "" {
+		return "🧭 " + by
+	}
+	return "🧭 " + first
+}
+
+// hasText reports whether a post's own words are known, which a post made
+// before courier kept them is not; such a post cannot be re-rendered.
+func (f *feed) hasText(post int) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	p, ok := f.st.Posts[post]
+	return ok && strings.TrimSpace(p.Text) != ""
 }
