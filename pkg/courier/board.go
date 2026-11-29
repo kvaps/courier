@@ -20,12 +20,17 @@ const (
 )
 
 // runBoards keeps every channel's board current for the daemon's lifetime.
+// boardFresh is how often the board is rewritten even when nothing on it
+// changed, so its «актуально на» time shows that it is alive.
+const boardFresh = 5 * time.Minute
+
 func (s *Service) runBoards() {
 	last := map[string]string{}
+	lastAt := map[string]time.Time{}
 	tick := time.NewTicker(boardEvery)
 	defer tick.Stop()
 	for {
-		s.updateBoards(last)
+		s.updateBoards(last, lastAt)
 		select {
 		case <-s.baseCtx.Done():
 			return
@@ -34,7 +39,7 @@ func (s *Service) runBoards() {
 	}
 }
 
-func (s *Service) updateBoards(last map[string]string) {
+func (s *Service) updateBoards(last map[string]string, lastAt map[string]time.Time) {
 	s.mu.Lock()
 	running := make(map[string]backend.Backend, len(s.running))
 	for name, rt := range s.running {
@@ -55,7 +60,7 @@ func (s *Service) updateBoards(last map[string]string) {
 			cancel()
 		}
 		raw, _ := json.Marshal(board)
-		if last[name] == string(raw) {
+		if last[name] == string(raw) && time.Since(lastAt[name]) < boardFresh {
 			continue
 		}
 		ctx, cancel := context.WithTimeout(s.baseCtx, 30*time.Second)
@@ -66,6 +71,7 @@ func (s *Service) updateBoards(last map[string]string) {
 			continue
 		}
 		last[name] = string(raw)
+		lastAt[name] = time.Now()
 	}
 }
 

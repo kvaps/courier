@@ -52,7 +52,7 @@ func (b *Backend) Board(ctx context.Context, board backend.Board) error {
 func (b *Backend) renderBoard(board backend.Board, now time.Time) string {
 	channel, _ := b.chats()
 	var s strings.Builder
-	fmt.Fprintf(&s, "📌 **Сводка** · %s\n\n", now.Local().Format("02.01 15:04"))
+	fmt.Fprintf(&s, "📌 **Сводка** · актуально на %s\n\n", now.Local().Format("02.01 15:04"))
 	if len(board.Waiting) == 0 {
 		s.WriteString("**Тебя ничего не ждёт.**\n")
 	} else {
