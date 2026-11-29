@@ -12,15 +12,29 @@ import (
 // the 48 hours a bot is allowed — is marked kept and left as it is, already
 // rewritten as settled.
 func (b *Backend) Sweep(ctx context.Context, open map[string]bool) error {
+	b.mu.Lock()
+	b.open = open
+	b.mu.Unlock()
+	idle := time.Duration(b.cfg.RetentionHours) * time.Hour
+	if idle <= 0 {
+		idle = 12 * time.Hour
+	}
+	b.sweep(ctx, open, idle, settledRetention)
+	return nil
+}
+
+// settledRetention is how long a question's post stays once it is answered
+// or withdrawn — long enough for the reader to see that the answer went.
+const settledRetention = 10 * time.Minute
+
+// sweep deletes every post past its retention that holds no open question.
+func (b *Backend) sweep(ctx context.Context, open map[string]bool, idle, settled time.Duration) int {
 	channel, _ := b.chats()
 	if channel == 0 {
-		return nil
+		return 0
 	}
-	retention := time.Duration(b.cfg.RetentionHours) * time.Hour
-	if retention <= 0 {
-		retention = 12 * time.Hour
-	}
-	for _, id := range b.feed.stale(retention) {
+	n := 0
+	for _, id := range b.feed.stale(idle, settled) {
 		if open[postRef("", id).ID] {
 			continue
 		}
@@ -36,6 +50,16 @@ func (b *Backend) Sweep(ctx context.Context, open map[string]bool) error {
 		}
 		b.logger().Info("swept a settled post", "post", id)
 		b.feed.forget(id)
+		n++
 	}
-	return nil
+	return n
+}
+
+// clean is the reader's /clean: every post without an open question leaves
+// the feed now, whatever its age. Open questions and the board stay.
+func (b *Backend) clean(ctx context.Context) int {
+	b.mu.RLock()
+	open := b.open
+	b.mu.RUnlock()
+	return b.sweep(ctx, open, 0, 0)
 }

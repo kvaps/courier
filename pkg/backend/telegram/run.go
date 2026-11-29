@@ -134,6 +134,11 @@ func (b *Backend) handle(ctx context.Context, sink backend.Sink, up tgUpdate) {
 			go b.showCommentButton(ctx, o.MessageID)
 			return
 		}
+		// /clean written in the channel: a command, not a conversation.
+		if isClean(msg.body()) {
+			go b.runClean(ctx, o.MessageID)
+			return
+		}
 		// A post courier did not write: the reader starting a conversation of
 		// their own. It goes to the default conversation, and so does every
 		// reply under it.
@@ -543,4 +548,21 @@ func sleepCtx(ctx context.Context, d time.Duration) bool {
 	case <-t.C:
 		return true
 	}
+}
+
+// isClean reports the reader's /clean command.
+func isClean(text string) bool {
+	t := strings.TrimSpace(text)
+	return t == "/clean" || strings.HasPrefix(t, "/clean@")
+}
+
+// runClean clears the feed of everything that waits on nobody and removes the
+// command itself, so the feed is left with only what still needs the reader.
+func (b *Backend) runClean(ctx context.Context, commandPost int) {
+	n := b.clean(ctx)
+	channel, _ := b.chats()
+	if err := b.api.deleteMessage(ctx, channel, commandPost); err != nil {
+		b.logger().Warn("could not remove the /clean post", "err", err)
+	}
+	b.logger().Info("cleaned the feed on request", "removed", n)
 }

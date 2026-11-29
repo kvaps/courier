@@ -100,8 +100,9 @@ type Backend struct {
 	sending atomic.Int32
 
 	mu      sync.RWMutex
-	chatID  int64 // the channel
-	groupID int64 // its discussion group
+	open    map[string]bool // open questions, as of the daemon's last sweep
+	chatID  int64           // the channel
+	groupID int64           // its discussion group
 	title   string
 	allow   map[int64]bool
 }
@@ -289,6 +290,9 @@ func (b *Backend) Send(ctx context.Context, ref backend.ThreadRef, out backend.O
 		}
 		b.feed.addPost(id, key, header)
 		b.feed.setText(id, text)
+		if out.AwaitReply {
+			b.feed.markQuestion(id)
+		}
 		b.feed.setMarkup(id, markup)
 		b.sending.Add(-1)
 		first = postRef(ref, id)
@@ -449,6 +453,7 @@ func (b *Backend) Edit(ctx context.Context, ref backend.MessageRef, text string)
 		}
 	}
 	if isPost {
+		b.feed.touch(id) // settling starts the post's retention afresh
 		// An edit is a post becoming final: its own buttons go, the comment
 		// button stays so the outcome can still be disputed under it.
 		b.feed.setMarkup(id, "")

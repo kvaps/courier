@@ -63,7 +63,10 @@ type feedPost struct {
 	// Text is the post's own words, without the header; Advice is a drafted
 	// answer shown inside the post as a collapsible block under them. Both are
 	// kept so either can change without losing the other.
-	Text          string `json:"text,omitempty"`
+	Text string `json:"text,omitempty"`
+	// Question marks a post that carried a question. Once settled it leaves
+	// the feed soon: the reader has seen the answer go.
+	Question      bool   `json:"question,omitempty"`
 	Advice        string `json:"advice,omitempty"`
 	AdviceSummary string `json:"adviceSummary,omitempty"`
 }
@@ -357,18 +360,33 @@ func (f *feed) setBoard(id int, thread string) {
 	f.copied.Broadcast()
 }
 
-// stale lists posts idle for longer than d, excluding the board and kept ones.
-func (f *feed) stale(d time.Duration) []int {
+// stale lists posts idle for longer than their retention — questions for
+// settled, everything else for idle — excluding the board and kept ones.
+// Whether a question is still open is the caller's to check.
+func (f *feed) stale(idle, settled time.Duration) []int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	var out []int
 	for id, p := range f.st.Posts {
+		d := idle
+		if p.Question {
+			d = settled
+		}
 		if id == f.st.Board || p.Kept || time.Since(p.At) < d {
 			continue
 		}
 		out = append(out, id)
 	}
 	return out
+}
+
+func (f *feed) markQuestion(post int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if p, ok := f.st.Posts[post]; ok {
+		p.Question = true
+		f.save()
+	}
 }
 
 // forget drops a deleted post from every map.
