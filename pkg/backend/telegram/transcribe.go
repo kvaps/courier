@@ -150,3 +150,29 @@ func contentText(out *mcp.CallToolResult) string {
 	}
 	return "no detail"
 }
+
+// deleteAsOwner deletes channel messages through the user account behind the
+// same MCP server. A bot may delete only what is younger than 48 hours; the
+// channel's owner may delete anything, which is what clearing an old feed
+// needs.
+func (t *transcriber) deleteAsOwner(ctx context.Context, chatID int64, ids []int) error {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	client := mcp.NewClient(&mcp.Implementation{Name: "courier", Version: "1"}, nil)
+	session, err := client.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: t.endpoint}, nil)
+	if err != nil {
+		return api.NewBackendError("delete as owner: connect to %s: %v", t.endpoint, err)
+	}
+	defer func() { _ = session.Close() }()
+	out, err := session.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "tg_messages_delete",
+		Arguments: map[string]any{"peer": strconv.FormatInt(chatID, 10), "ids": ids, "revoke": true},
+	})
+	if err != nil {
+		return api.NewBackendError("delete as owner: %v", err)
+	}
+	if out.IsError {
+		return api.NewBackendError("delete as owner refused: %s", contentText(out))
+	}
+	return nil
+}

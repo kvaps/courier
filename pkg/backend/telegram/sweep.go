@@ -19,7 +19,7 @@ func (b *Backend) Sweep(ctx context.Context, open map[string]bool) error {
 	if idle <= 0 {
 		idle = 12 * time.Hour
 	}
-	b.sweep(ctx, open, idle, settledRetention)
+	b.sweep(ctx, open, idle, settledRetention, false)
 	return nil
 }
 
@@ -28,13 +28,13 @@ func (b *Backend) Sweep(ctx context.Context, open map[string]bool) error {
 const settledRetention = 10 * time.Minute
 
 // sweep deletes every post past its retention that holds no open question.
-func (b *Backend) sweep(ctx context.Context, open map[string]bool, idle, settled time.Duration) int {
+func (b *Backend) sweep(ctx context.Context, open map[string]bool, idle, settled time.Duration, withKept bool) int {
 	channel, _ := b.chats()
 	if channel == 0 {
 		return 0
 	}
 	n := 0
-	for _, id := range b.feed.stale(idle, settled) {
+	for _, id := range b.feed.stale(idle, settled, withKept) {
 		if open[postRef("", id).ID] {
 			continue
 		}
@@ -43,6 +43,17 @@ func (b *Backend) sweep(ctx context.Context, open map[string]bool, idle, settled
 			if strings.Contains(d, "not found") {
 				b.feed.forget(id) // already gone, by hand
 				continue
+			}
+			// Older than a bot may delete: the channel's owner still can.
+			if b.hear != nil {
+				if oerr := b.hear.deleteAsOwner(ctx, channel, []int{id}); oerr == nil {
+					b.logger().Info("swept a settled post as the channel's owner", "post", id)
+					b.feed.forget(id)
+					n++
+					continue
+				} else {
+					err = oerr
+				}
 			}
 			b.logger().Info("a settled post could not be deleted; keeping it", "post", id, "err", err)
 			b.feed.keep(id)
@@ -61,5 +72,5 @@ func (b *Backend) clean(ctx context.Context) int {
 	b.mu.RLock()
 	open := b.open
 	b.mu.RUnlock()
-	return b.sweep(ctx, open, 0, 0)
+	return b.sweep(ctx, open, 0, 0, true)
 }

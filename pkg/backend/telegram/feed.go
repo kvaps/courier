@@ -363,7 +363,7 @@ func (f *feed) setBoard(id int, thread string) {
 // stale lists posts idle for longer than their retention — questions for
 // settled, everything else for idle — excluding the board and kept ones.
 // Whether a question is still open is the caller's to check.
-func (f *feed) stale(idle, settled time.Duration) []int {
+func (f *feed) stale(idle, settled time.Duration, withKept bool) []int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	var out []int
@@ -372,7 +372,7 @@ func (f *feed) stale(idle, settled time.Duration) []int {
 		if p.Question {
 			d = settled
 		}
-		if id == f.st.Board || p.Kept || time.Since(p.At) < d {
+		if id == f.st.Board || (p.Kept && !withKept) || time.Since(p.At) < d {
 			continue
 		}
 		out = append(out, id)

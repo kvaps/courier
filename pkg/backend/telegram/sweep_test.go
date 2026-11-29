@@ -46,7 +46,7 @@ func TestACommentKeepsItsPostAlive(t *testing.T) {
 	tg, _ := connected(t, map[string]any{"chat": "-100123"})
 	age(tg, 41, 13*time.Hour)
 	tg.feed.touch(41)
-	if stale := tg.feed.stale(12*time.Hour, 10*time.Minute); len(stale) != 0 {
+	if stale := tg.feed.stale(12*time.Hour, 10*time.Minute, false); len(stale) != 0 {
 		t.Errorf("stale = %v", stale)
 	}
 }
