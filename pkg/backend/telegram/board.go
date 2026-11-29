@@ -24,6 +24,7 @@ func (b *Backend) Board(ctx context.Context, board backend.Board) error {
 	if id := b.feed.boardPost(); id > 0 {
 		err := b.api.editRichText(ctx, channel, id, text)
 		if err == nil || strings.Contains(strings.ToLower(err.Error()), "not modified") {
+			b.showCommentButton(ctx, id)
 			return nil
 		}
 		if !strings.Contains(strings.ToLower(err.Error()), "not found") {

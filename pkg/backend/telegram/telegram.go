@@ -287,6 +287,7 @@ func (b *Backend) Send(ctx context.Context, ref backend.ThreadRef, out backend.O
 			return backend.MessageRef{}, err
 		}
 		b.feed.addPost(id, key, header)
+		b.feed.setMarkup(id, markup)
 		b.sending.Add(-1)
 		first = postRef(ref, id)
 		under = id
@@ -409,6 +410,12 @@ func (b *Backend) Edit(ctx context.Context, ref backend.MessageRef, text string)
 	if isPost {
 		chatID = channel
 		text = withHeader(b.feed.header(id), text)
+	}
+	if isPost {
+		// An edit is a post becoming final: its own buttons go, the comment
+		// button stays so the outcome can still be disputed under it.
+		b.feed.setMarkup(id, "")
+		defer b.showCommentButton(ctx, id)
 	}
 	if b.api.editRichText(ctx, chatID, id, text) == nil {
 		return nil

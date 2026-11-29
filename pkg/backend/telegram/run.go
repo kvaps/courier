@@ -131,6 +131,7 @@ func (b *Backend) handle(ctx context.Context, sink backend.Sink, up tgUpdate) {
 		}
 		if b.feed.known(o.MessageID) {
 			b.feed.sawCopy(o.MessageID, msg.MessageID)
+			go b.showCommentButton(ctx, o.MessageID)
 			return
 		}
 		// A post courier did not write: the reader starting a conversation of
@@ -143,6 +144,7 @@ func (b *Backend) handle(ctx context.Context, sink backend.Sink, up tgUpdate) {
 		ownPost = o.MessageID
 		b.feed.addPost(o.MessageID, thread, "")
 		b.feed.sawCopy(o.MessageID, msg.MessageID)
+		go b.showCommentButton(ctx, o.MessageID)
 	}
 	if msg.isService() {
 		return

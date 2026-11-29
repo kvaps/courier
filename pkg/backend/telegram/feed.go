@@ -57,6 +57,9 @@ type feedPost struct {
 	// Kept marks a post the sweep tried and failed to delete, so it is not
 	// retried every pass. It stays, rewritten as settled.
 	Kept bool `json:"kept,omitempty"`
+	// Markup is the post's own buttons (a drafted answer's choices), kept so
+	// the comment button can be added below them rather than replace them.
+	Markup string `json:"markup,omitempty"`
 }
 
 type feedState struct {
@@ -412,4 +415,24 @@ func tidyMarkdown(s string) string {
 		}
 	}
 	return strings.Join(out, "\n")
+}
+
+func (f *feed) setMarkup(post int, markup string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if p, ok := f.st.Posts[post]; ok {
+		p.Markup = markup
+		f.save()
+	}
+}
+
+// buttonsOf returns a post's own buttons and its copy in the group, if known.
+func (f *feed) buttonsOf(post int) (markup string, copyID int, ok bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	p, ok := f.st.Posts[post]
+	if !ok {
+		return "", 0, false
+	}
+	return p.Markup, p.Copy, true
 }

@@ -350,6 +350,15 @@ func (a *botAPI) deleteMessage(ctx context.Context, chatID int64, messageID int)
 	}, nil)
 }
 
+// editMessageReplyMarkup replaces a message's buttons, leaving its text.
+func (a *botAPI) editMessageReplyMarkup(ctx context.Context, chatID int64, messageID int, markup string) error {
+	return a.call(ctx, "editMessageReplyMarkup", url.Values{
+		"chat_id":      {strconv.FormatInt(chatID, 10)},
+		"message_id":   {strconv.Itoa(messageID)},
+		"reply_markup": {markup},
+	}, nil)
+}
+
 // isBadRequest reports a 400: the content was refused, as opposed to the
 // transport failing or asking to wait.
 func isBadRequest(err error) bool {

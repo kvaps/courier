@@ -61,6 +61,7 @@ The chat is a **channel with a discussion group linked** (channel settings → E
 - **Replies are comments under the post.** Text, voice or files. A reply goes to the conversation that owns the post — the thread it is written in decides, never the words.
 - **A note that is not a question** goes as a silent comment under the agent's latest post while that post is under 12 hours old, and as a silent post of its own otherwise.
 - **A drafted answer** goes as a comment under the question's post, with its buttons.
+- **Every post carries a «💬 Ответить / обсудить» button into its comment thread.** A channel post with any buttons of its own loses Telegram's «Leave a comment» bar, so courier adds its own, below the post's other buttons, as soon as the post's copy reaches the discussion group. A settled post keeps it, so an answer can still be disputed under it.
 - **An answered or withdrawn question is rewritten in place**, so the feed shows at a glance what is still open.
 - **A post you write in the channel yourself** — text, voice or a forward — starts a conversation of your own. It goes to the channel's `defaultConversation` (typically the orchestrator's), and so does every reply under it; the agent's answer lands in that post's comments. Without `defaultConversation` such posts are ignored.
 - **Text is sent as Markdown** (Bot API rich messages), so the bold, lists, tables and code agents write arrive formatted. If Telegram refuses the markup, the same text goes out plain: a stray character costs the formatting, never the message.
