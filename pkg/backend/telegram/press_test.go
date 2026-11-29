@@ -276,11 +276,28 @@ func TestSendWithChoicesDrawsThemUnderTheQuotedQuestion(t *testing.T) {
 	if len(sends) != 1 {
 		t.Fatalf("sendMessage called %d times", len(sends))
 	}
-	// Under the post it answers: a reply to the post's copy in the group.
-	for _, want := range []string{"chat_id=-100456", "reply_markup", "callback_data", `"message_id":7`} {
+	// The words go under the post it answers, as a reply to the post's copy...
+	for _, want := range []string{"chat_id=-100456", `"message_id":7`, "Draft by the orchestrator"} {
 		if !strings.Contains(sends[0], want) {
 			t.Errorf("the drafted answer is missing %q: %s", want, sends[0])
 		}
+	}
+	if strings.Contains(sends[0], "callback_data") {
+		t.Errorf("the buttons stayed in the comment: %s", sends[0])
+	}
+	// ...and the buttons go on the post itself, above the comment button.
+	marks := stub.calledWith("editMessageReplyMarkup")
+	if len(marks) != 1 {
+		t.Fatalf("the post's buttons were not set: %v", marks)
+	}
+	m, _ := url.QueryUnescape(marks[0])
+	for _, want := range []string{"message_id=41", `"callback_data":"c-1"`, "?thread=7"} {
+		if !strings.Contains(m, want) {
+			t.Errorf("the post's buttons are missing %q: %s", want, m)
+		}
+	}
+	if strings.Index(m, "c-1") > strings.Index(m, "?thread=") {
+		t.Errorf("the draft's buttons should sit above the comment button: %s", m)
 	}
 }
 

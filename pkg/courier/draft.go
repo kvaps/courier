@@ -170,7 +170,12 @@ func (s *Service) Press(ctx context.Context, channel string, p backend.Press) (b
 		s.log.Warn("a button press in an unmapped thread", "channel", channel, "thread", p.Thread, "from", p.Author)
 		return backend.PressResult{Toast: "This thread is not bound to an agent.", Alert: true}, nil
 	}
-	draft, found := s.messageByRef(conv.Metadata.Name, p.Message.ID)
+	// The option's handle identifies its draft on its own; the message it sits
+	// on may be the question's post rather than the draft's own message.
+	draft, found := s.draftByChoice(conv.Metadata.Name, p.Choice)
+	if !found {
+		draft, found = s.messageByRef(conv.Metadata.Name, p.Message.ID)
+	}
 	if !found {
 		s.log.Warn("a button press on a message this daemon does not know",
 			"conversation", conv.Metadata.Name, "ref", p.Message.ID, "from", p.Author)
@@ -478,4 +483,25 @@ func slug(label string) string {
 		return "choice"
 	}
 	return out
+}
+
+// draftByChoice finds the drafted answer that carries an option handle.
+func (s *Service) draftByChoice(conversation, choiceRef string) (*api.Message, bool) {
+	if choiceRef == "" {
+		return nil, false
+	}
+	items, _, err := s.messages.List()
+	if err != nil {
+		return nil, false
+	}
+	for i := range items {
+		m := items[i]
+		if m.Spec.Conversation != conversation || len(m.Spec.Choices) == 0 {
+			continue
+		}
+		if _, ok := m.ChoiceByRef(choiceRef); ok {
+			return &m, true
+		}
+	}
+	return nil, false
 }

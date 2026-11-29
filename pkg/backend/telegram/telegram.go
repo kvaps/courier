@@ -311,6 +311,14 @@ func (b *Backend) Send(ctx context.Context, ref backend.ThreadRef, out backend.O
 	if under > 0 && first.Zero() {
 		b.feed.touch(under) // a new comment is new activity under the post
 	}
+	// A drafted answer's buttons go on the question's post itself, above the
+	// comment button, so the reader decides without opening the thread; the
+	// words behind each button go under the post as the comment.
+	if markup != "" && !out.ReplyTo.Zero() && under > 0 {
+		b.feed.setMarkup(under, markup)
+		defer b.showCommentButton(ctx, under)
+		markup = ""
+	}
 	if text != "" {
 		id, embedded, err := b.sendWithImages(ctx, group, text, images, copyID, markup, true)
 		if err != nil {

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/kvaps/courier/pkg/api"
+	"github.com/kvaps/courier/pkg/backend"
 )
 
 // withReviewer makes "orch" the channel's reviewer, with its own agent, and
@@ -182,5 +183,29 @@ func TestTheBoardCountsWaitingSettledAndHeld(t *testing.T) {
 	}
 	if board.Held != 1 {
 		t.Errorf("held = %d", board.Held)
+	}
+}
+
+// A press on a draft's button reaches the draft even when the button sits on
+// the question's own message, which shares the question's reference.
+func TestAPressOnTheQuestionsMessageFindsTheDraft(t *testing.T) {
+	svc, _, _ := newService(t)
+	c := openConv(t, svc, "a", &api.AgentRef{Sink: "fake", Address: "agent-session"})
+	q := ask(t, svc, "a", "ship it?")
+	d, err := svc.Draft(context.Background(), q.Metadata.Name, DraftRequest{
+		DraftedBy: "orchestrator", Choices: []api.Choice{{ID: "yes", Label: "Да", Answer: "Да, выкатывай"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := svc.Press(context.Background(), "chan", backend.Press{
+		Thread: backend.ThreadRef(c.Status.Ref), Message: backend.MessageRef{ID: q.Status.Ref},
+		Choice: d.Spec.Choices[0].Ref, Author: "@kvaps",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ := svc.GetMessage(q.Metadata.Name)
+	if got.Status.Phase != api.PhaseAnswered || got.Status.Answer != "Да, выкатывай" {
+		t.Fatalf("question = %+v, toast = %q", got.Status, res.Toast)
 	}
 }
