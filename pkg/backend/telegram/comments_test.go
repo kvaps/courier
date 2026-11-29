@@ -74,7 +74,7 @@ func TestEditingTheDraftOrTheQuestionKeepsTheOther(t *testing.T) {
 	edits := stub.calledWith("editMessageText")
 	last, _ := url.QueryUnescape(edits[len(edits)-1])
 	last = strings.NewReplacer(`\u003c`, "<", `\u003e`, ">").Replace(last)
-	for _, want := range []string{"✓ answered: да", "<blockquote expandable>**🧭 ✓ kvaps chose «Да»"} {
+	for _, want := range []string{"✓ answered: да", "<details><summary>🧭 ✓ kvaps chose «Да»"} {
 		if !strings.Contains(last, want) {
 			t.Errorf("the post is missing %q: %s", want, last)
 		}
