@@ -66,7 +66,10 @@ type feedPost struct {
 	Text string `json:"text,omitempty"`
 	// Question marks a post that carried a question. Once settled it leaves
 	// the feed soon: the reader has seen the answer go.
-	Question      bool   `json:"question,omitempty"`
+	Question bool `json:"question,omitempty"`
+	// Comments counts what was written under the post, shown on its comment
+	// button the way Telegram's own comment bar would show it.
+	Comments      int    `json:"comments,omitempty"`
 	Advice        string `json:"advice,omitempty"`
 	AdviceSummary string `json:"adviceSummary,omitempty"`
 }
@@ -531,4 +534,23 @@ func (f *feed) hasText(post int) bool {
 	defer f.mu.Unlock()
 	p, ok := f.st.Posts[post]
 	return ok && strings.TrimSpace(p.Text) != ""
+}
+
+// addComments counts n more comments under a post.
+func (f *feed) addComments(post, n int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if p, ok := f.st.Posts[post]; ok {
+		p.Comments += n
+		f.save()
+	}
+}
+
+func (f *feed) comments(post int) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if p, ok := f.st.Posts[post]; ok {
+		return p.Comments
+	}
+	return 0
 }

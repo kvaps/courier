@@ -173,6 +173,8 @@ func (b *Backend) handle(ctx context.Context, sink backend.Sink, up tgUpdate) {
 		}
 		thread = t
 		b.feed.touch(post)
+		b.feed.addComments(post, 1)
+		go b.showCommentButton(ctx, post)
 	}
 	ref := backend.ThreadRef(thread)
 

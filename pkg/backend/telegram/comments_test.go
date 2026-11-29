@@ -80,3 +80,26 @@ func TestEditingTheDraftOrTheQuestionKeepsTheOther(t *testing.T) {
 		}
 	}
 }
+
+// A comment under a post shows on its button as a count, the way Telegram's
+// own comment bar would.
+func TestTheCommentButtonCountsComments(t *testing.T) {
+	tg, stub := connected(t, map[string]any{"chat": "-100123"})
+	sink := &recordingSink{}
+	for i := 0; i < 2; i++ {
+		tg.handle(context.Background(), sink, tgUpdate{Message: &tgMessage{
+			MessageID: 200 + i, ThreadID: 7, Date: 1, Text: "мнение",
+			From: &tgUser{ID: 11}, Chat: tgChat{ID: -100456},
+		}})
+	}
+	marks := waitCalls(t, stub, "editMessageReplyMarkup", 2)
+	found := false
+	for _, m := range marks {
+		if strings.Contains(m, "Обсуждение · 2") {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("the button does not show two comments: %v", marks)
+	}
+}

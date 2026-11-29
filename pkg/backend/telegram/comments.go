@@ -3,6 +3,7 @@ package telegram
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strconv"
 	"strings"
 )
@@ -26,15 +27,24 @@ func commentURL(group int64, copyID int) string {
 	return "https://t.me/c/" + short + "/" + c + "?thread=" + c
 }
 
+// commentButtonLabel is the button's text: the count once there is one, the
+// way Telegram's own bar reads «5 comments».
+func commentButtonLabel(n int) string {
+	if n <= 0 {
+		return commentLabel
+	}
+	return fmt.Sprintf("💬 Обсуждение · %d", n)
+}
+
 // withCommentButton appends the comment button below a post's own buttons.
-func withCommentButton(markup string, group int64, copyID int) string {
+func withCommentButton(markup string, group int64, copyID, count int) string {
 	var kb struct {
 		Rows [][]map[string]string `json:"inline_keyboard"`
 	}
 	if markup != "" {
 		_ = json.Unmarshal([]byte(markup), &kb)
 	}
-	kb.Rows = append(kb.Rows, []map[string]string{{"text": commentLabel, "url": commentURL(group, copyID)}})
+	kb.Rows = append(kb.Rows, []map[string]string{{"text": commentButtonLabel(count), "url": commentURL(group, copyID)}})
 	raw, _ := json.Marshal(kb)
 	return string(raw)
 }
@@ -48,7 +58,7 @@ func (b *Backend) showCommentButton(ctx context.Context, post int) {
 		return
 	}
 	channel, group := b.chats()
-	if err := b.api.editMessageReplyMarkup(ctx, channel, post, withCommentButton(markup, group, copyID)); err != nil {
+	if err := b.api.editMessageReplyMarkup(ctx, channel, post, withCommentButton(markup, group, copyID, b.feed.comments(post))); err != nil {
 		if !strings.Contains(strings.ToLower(err.Error()), "not modified") {
 			b.logger().Warn("could not add the comment button", "post", post, "err", err)
 		}

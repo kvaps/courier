@@ -304,6 +304,7 @@ func (b *Backend) Send(ctx context.Context, ref backend.ThreadRef, out backend.O
 	}
 
 	details := strings.TrimSpace(out.Body.Details)
+	sentUnder := 0 // comments this send adds under the post
 	copyID := 0
 	if text != "" || details != "" || len(images) > 0 || len(docs) > 0 {
 		c, ok := b.feed.copyOf(ctx, under)
@@ -346,6 +347,7 @@ func (b *Backend) Send(ctx context.Context, ref backend.ThreadRef, out backend.O
 		if err != nil {
 			return first, err
 		}
+		sentUnder++
 		if embedded {
 			images = nil
 		}
@@ -358,6 +360,8 @@ func (b *Backend) Send(ctx context.Context, ref backend.ThreadRef, out backend.O
 	if details != "" {
 		if _, err := b.sendText(ctx, group, "Подробнее\n\n"+details, copyID, "", true); err != nil {
 			b.logger().Warn("could not add the details under a post", "err", err)
+		} else {
+			sentUnder++
 		}
 	}
 	for _, f := range append(images, docs...) {
@@ -369,9 +373,16 @@ func (b *Backend) Send(ctx context.Context, ref backend.ThreadRef, out backend.O
 		if ferr != nil {
 			return first, api.NewBackendError("telegram sendDocument %q: %v", name, ferr)
 		}
+		sentUnder++
 		if first.Zero() {
 			first = commentRef(ref, id)
 		}
+	}
+	if sentUnder > 0 && under > 0 {
+		// The bot never sees its own messages on the update stream, so what it
+		// writes under a post is counted here.
+		b.feed.addComments(under, sentUnder)
+		b.showCommentButton(ctx, under)
 	}
 	return first, nil
 }
