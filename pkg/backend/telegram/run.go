@@ -317,6 +317,10 @@ func (b *Backend) handlePress(ctx context.Context, sink backend.Sink, cq *tgCall
 		return
 	}
 	channel, group := b.chats()
+	if cq.Data == cleanData {
+		b.pressClean(ctx, cq)
+		return
+	}
 	var (
 		ref   backend.ThreadRef
 		mref  backend.MessageRef
@@ -567,4 +571,20 @@ func (b *Backend) runClean(ctx context.Context, commandPost int) {
 		b.logger().Warn("could not remove the /clean post", "err", err)
 	}
 	b.logger().Info("cleaned the feed on request", "removed", n)
+}
+
+// pressClean is the board's clean button: the same as writing /clean, for the
+// person the channel lets drive it.
+func (b *Backend) pressClean(ctx context.Context, cq *tgCallbackQuery) {
+	if len(b.allow) > 0 && !b.allow[cq.From.ID] {
+		b.answerPress(ctx, cq.ID, "This is not yours to clean.", true)
+		return
+	}
+	n := b.clean(ctx)
+	b.logger().Info("cleaned the feed from the board", "by", cq.From.label(), "removed", n)
+	toast := "Нечего убирать: все посты ещё ждут ответа."
+	if n > 0 {
+		toast = fmt.Sprintf("Убрано постов: %d", n)
+	}
+	b.answerPress(ctx, cq.ID, toast, false)
 }

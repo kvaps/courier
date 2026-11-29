@@ -46,6 +46,7 @@ func (b *Backend) Board(ctx context.Context, board backend.Board) error {
 	if err := b.api.pinChatMessage(ctx, channel, id); err != nil {
 		b.logger().Warn("could not pin the board", "err", err)
 	}
+	b.showCommentButton(ctx, id)
 	return nil
 }
 

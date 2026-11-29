@@ -53,14 +53,29 @@ func withCommentButton(markup string, group int64, copyID, count int) string {
 // them. Best-effort: a post without it still works, it is only harder to reach
 // the thread from.
 func (b *Backend) showCommentButton(ctx context.Context, post int) {
+	channel, group := b.chats()
+	if post == b.feed.boardPost() {
+		// The board carries the reader's clean-up lever instead: it is the
+		// one post always in view, pinned.
+		if err := b.api.editMessageReplyMarkup(ctx, channel, post, cleanMarkup); err != nil &&
+			!strings.Contains(strings.ToLower(err.Error()), "not modified") {
+			b.logger().Warn("could not put the clean button on the board", "err", err)
+		}
+		return
+	}
 	markup, copyID, ok := b.feed.buttonsOf(post)
 	if !ok || copyID == 0 {
 		return
 	}
-	channel, group := b.chats()
 	if err := b.api.editMessageReplyMarkup(ctx, channel, post, withCommentButton(markup, group, copyID, b.feed.comments(post))); err != nil {
 		if !strings.Contains(strings.ToLower(err.Error()), "not modified") {
 			b.logger().Warn("could not add the comment button", "post", post, "err", err)
 		}
 	}
 }
+
+// cleanData is the board's clean button: a handle courier answers itself
+// rather than one standing for a drafted answer.
+const cleanData = "courier:clean"
+
+var cleanMarkup = `{"inline_keyboard":[[{"text":"🧹 Clean","callback_data":"` + cleanData + `"}]]}`

@@ -57,3 +57,31 @@ func TestTheBoardIsPostedPinnedAndThenEdited(t *testing.T) {
 		t.Errorf("empty board = %s", text)
 	}
 }
+
+// The board carries a Clean button instead of the comment button, and a press
+// on it clears the feed the way /clean does.
+func TestTheBoardsCleanButton(t *testing.T) {
+	tg, stub := connected(t, map[string]any{"chat": "-100123", "allowFrom": []int64{11}})
+	if err := tg.Board(context.Background(), backend.Board{}); err != nil {
+		t.Fatal(err)
+	}
+	marks := stub.calledWith("editMessageReplyMarkup")
+	if len(marks) == 0 || !strings.Contains(marks[len(marks)-1], "courier%3Aclean") {
+		t.Fatalf("the board has no clean button: %v", marks)
+	}
+	tg.feed.addPost(90, "conv:a", "") // settled
+	if err := tg.Sweep(context.Background(), map[string]bool{"p41": true}); err != nil {
+		t.Fatal(err)
+	}
+	tg.handle(context.Background(), &recordingSink{}, tgUpdate{CallbackQuery: &tgCallbackQuery{
+		ID: "cq-9", From: &tgUser{ID: 11}, Data: "courier:clean",
+		Message: &tgMessage{MessageID: 1, Chat: tgChat{ID: -100123}},
+	}})
+	got := strings.Join(stub.calledWith("deleteMessage"), " ")
+	if !strings.Contains(got, "message_id=90") || strings.Contains(got, "message_id=41&") {
+		t.Errorf("deleted = %s", got)
+	}
+	if answers := stub.calledWith("answerCallbackQuery"); len(answers) != 1 {
+		t.Errorf("the press was not acknowledged: %v", answers)
+	}
+}
