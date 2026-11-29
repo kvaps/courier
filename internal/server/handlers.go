@@ -295,3 +295,44 @@ func (s *Server) collect(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"letters": letters})
 }
+
+type stoppedBody struct {
+	Channel string `json:"channel,omitempty"`
+	Text    string `json:"text"`
+}
+
+// stopped is what a session's Stop hook calls when its turn ends.
+func (s *Server) stopped(w http.ResponseWriter, r *http.Request) {
+	var body stoppedBody
+	if err := decode(r, &body); err != nil {
+		writeErr(w, err)
+		return
+	}
+	if body.Channel == "" {
+		body.Channel = "telegram"
+	}
+	if err := s.svc.ReportStop(r.Context(), body.Channel, r.PathValue("session"), body.Text); err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, map[string]string{"status": "reported"})
+}
+
+type letterBody struct {
+	Text string `json:"text"`
+	From string `json:"from,omitempty"`
+}
+
+// letter puts a message in a session's mailbox.
+func (s *Server) letter(w http.ResponseWriter, r *http.Request) {
+	var body letterBody
+	if err := decode(r, &body); err != nil {
+		writeErr(w, err)
+		return
+	}
+	if err := s.svc.Letter(r.PathValue("session"), body.From, body.Text); err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, map[string]string{"status": "queued"})
+}

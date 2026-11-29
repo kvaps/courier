@@ -237,12 +237,12 @@ func (s *Service) notifyReviewer(reviewer, conv *api.Conversation, m *api.Messag
 
 %s
 
-Decide within %s, or it is published as it is:
-- answer it yourself, if the answer is already settled (decisions.md, context/*.md, the card) or the agent should first check something:
-  curl -sX POST localhost:7717/api/v1/messages/%s/answer -d '{"text":"<answer>","by":"orchestrator"}'
-- publish it to the operator, rewritten so it reads cold (what this is, what happened, what is needed, the agent's proposal and the cost of being wrong; facts only with a source):
-  curl -sX POST localhost:7717/api/v1/messages/%s/publish -d '{"by":"orchestrator","body":{"context":"…","question":"…","proposal":"…"}}'
-  (omit "body" to publish it unchanged)`,
+Within %s, or it is published as it is:
+- publish it with the context the operator needs to answer it cold — what this is, what happened, what is needed, the agent's proposal and the cost of being wrong; a table or before/after where it fits; facts only with a source; long reasoning in details (the orchestrator will offer its answer under the post — you do not answer for the operator):
+  curl -sX POST localhost:7717/api/v1/messages/%s/publish -d '{"by":"watcher","body":{"context":"…","question":"…","proposal":"…","details":"…"}}'
+  (omit "body" to publish it unchanged)
+- only if the agent can settle it itself (it did not check something obvious, or the answer is a line in decisions.md): send it back, saying what to check:
+  curl -sX POST localhost:7717/api/v1/messages/%s/answer -d '{"text":"Проверь сам: …","by":"watcher"}'`,
 		conv.Spec.Title, conv.Metadata.Name, m.Spec.Body.Render("", false), timeout, m.Metadata.Name, m.Metadata.Name)
 	if len(m.Spec.Attachments) > 0 {
 		var b strings.Builder

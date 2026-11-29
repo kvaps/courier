@@ -123,6 +123,9 @@ func (s *Service) deliver(ctx context.Context, conv *api.Conversation, be backen
 		return nil, err
 	}
 
+	if sent.Spec.AwaitReply && len(sent.Spec.Choices) == 0 {
+		s.adviseOn(conv, sent)
+	}
 	s.touchConversation(conv.Metadata.Name, func(c *api.Conversation) {
 		c.Status.MessageCount++
 		if sent.Spec.AwaitReply && !held {

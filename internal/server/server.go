@@ -77,6 +77,8 @@ func New(opts Options) *Server {
 	mux.HandleFunc("POST /api/v1/messages/{name}/draft", s.draftMessage)
 	mux.HandleFunc("POST /api/v1/messages/{name}/publish", s.publishMessage)
 	mux.HandleFunc("POST /api/v1/sessions/{session}/collect", s.collect)
+	mux.HandleFunc("POST /api/v1/sessions/{session}/stopped", s.stopped)
+	mux.HandleFunc("POST /api/v1/sessions/{session}/letters", s.letter)
 	mux.HandleFunc("POST /api/v1/messages/{name}/answer", s.answerMessage)
 	mux.HandleFunc("GET /api/v1/messages/{name}/answer", s.awaitAnswer)
 
@@ -279,6 +281,8 @@ func (s *Server) index(w http.ResponseWriter, _ *http.Request) {
 		"version":    s.version,
 		"endpoints": []endpoint{
 			{"GET", "/api/healthz", "Daemon health and per-channel readiness."},
+			{"POST", "/api/v1/sessions/{session}/stopped", "A session's hook: its turn ended ({channel, text}); the channel's reviewer is told."},
+			{"POST", "/api/v1/sessions/{session}/letters", "Put a message in a session's mailbox and wake it ({text, from})."},
 			{"POST", "/api/v1/sessions/{session}/collect", "A session's hook: take its mailbox, waiting up to ?wait=N seconds (max 55) for something to arrive."},
 			{"POST", "/api/v1/messages/{name}/publish", "Reviewer: show a held question to the reader, optionally rewritten ({by, body})."},
 			{"POST", "/api/v1/messages/{name}/answer", "Reviewer: answer an open question on the reader's behalf ({text, by})."},

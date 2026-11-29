@@ -73,7 +73,8 @@ func New(cfg Config) *mcp.Server {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name: "ask",
-		Description: "Ask the operator one decision and wait for the answer. This is the main tool.\n\n" +
+		Description: "Ask the operator one decision. This is the main tool. It does not block by default: the question is posted, " +
+			"you carry on with whatever does not depend on it, and the answer arrives in this session as a new message.\n\n" +
 			"Compose it the way a colleague would text: `context` re-orients them in one line (which PR, doc or thread, who is involved) " +
 			"because they are juggling other agents and have not seen yours in a week; `question` is the choice as a plain either/or, " +
 			"without jargon; `proposal` is the answer YOU recommend, so they can reply \"OK\" instead of composing one — a question " +
@@ -83,8 +84,8 @@ func New(cfg Config) *mcp.Server {
 			"If the question stops mattering, withdraw it with cancel rather than leaving it standing.\n\n" +
 			"Attach files with `files` (absolute paths): a screenshot or a diff is often what turns a question the operator has to " +
 			"go and investigate into one they can answer at a glance.\n\n" +
-			"Returns when the operator answers, or when wait_seconds runs out — a timeout is not a failure, it comes back still open " +
-			"and you can wait again with wait_for_answer. There is no timeout that answers for them: an unanswered question stays open.\n\n" +
+			"With wait_seconds set it blocks until the operator answers or the time runs out — a timeout is not a failure, it comes back " +
+			"still open. There is no timeout that answers for them: an unanswered question stays open.\n\n" +
 			"An answer may come back with `approval` set. That means somebody else drafted the words and the operator confirmed them " +
 			"with one tap rather than composing a reply. Act on it — it is a real answer — but do not read it as reasoning they worked " +
 			"through themselves, and say whose draft it was if you later report how the decision was made.",

@@ -116,6 +116,10 @@ type ChannelSpec struct {
 	// reviewer before it is published as it is. Default 600. A reviewer
 	// that is down must cost the reader a delay, never a lost question.
 	ReviewTimeoutSeconds int `json:"reviewTimeoutSeconds,omitempty"`
+	// Advisor, when set, names a conversation whose agent — typically the
+	// orchestrator — is told of every question that reaches the reader, so it
+	// can offer an answer under it from what it knows.
+	Advisor string `json:"advisor,omitempty"`
 	// Config is the backend's own configuration, validated by that backend.
 	Config json.RawMessage `json:"config,omitempty"`
 }

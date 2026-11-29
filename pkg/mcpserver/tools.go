@@ -113,7 +113,7 @@ type askInput struct {
 	Conversation string `json:"conversation" jsonschema:"the conversation to ask in"`
 	bodyInput
 	Files       []string `json:"files,omitempty" jsonschema:"absolute paths of files to attach to the question. Images (png, jpg) are shown INSIDE the post: a diagram rendered with d2 or graphviz for architecture or dependencies, a screenshot for UI, two images joined side by side (magick) for before/after. Other files go under the post"`
-	WaitSeconds int      `json:"wait_seconds,omitempty" jsonschema:"how long to wait for the answer before returning the question still open; defaults to 300, capped at 1800"`
+	WaitSeconds int      `json:"wait_seconds,omitempty" jsonschema:"how long to block waiting for the answer; defaults to 0 — do not block: post the question, carry on with any other work, and the answer arrives in this session as a new message. Capped at 1800"`
 }
 
 // askResult is what an agent gets back: the message, plus the two things it
@@ -143,6 +143,15 @@ func (h *server) ask(ctx context.Context, _ *mcp.CallToolRequest, in askInput) (
 	})
 	if err != nil {
 		return nil, askResult{}, err
+	}
+	if in.WaitSeconds <= 0 {
+		// Not blocking is the default: an agent that stops to wait is an agent
+		// that is not working. The answer is pushed into its session when it
+		// comes, from Telegram or from the terminal.
+		return nil, askResult{Message: sent, Note: "posted to the operator as " + sent.Metadata.Name + ". Do not wait: " +
+			"say the question in one line in your reply so it is visible in this session too, then carry on with any work " +
+			"that does not depend on the answer. The answer will arrive in this session as a new message; if nothing else " +
+			"is left to do, end your turn."}, nil
 	}
 	return h.await(ctx, sent.Metadata.Name, in.WaitSeconds)
 }
