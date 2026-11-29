@@ -40,10 +40,23 @@ func (s *Service) ReportStop(ctx context.Context, channel, session, last string)
 	if short == rev.Spec.Agent.Address || (ch.Spec.Advisor != "" && s.addressOf(ch.Spec.Advisor) == short) {
 		return nil // the reviewer and the advisor are not watched
 	}
-	conv, err := s.conversationFor(ctx, channel, short, rev.Spec.Agent.Sink)
-	if err != nil {
-		return err
-	}
+	// The rest runs on the daemon's lifetime: finding the session's name asks
+	// the claude CLI, which is slow when the whole fleet stops at once, and the
+	// hook that reported the stop must not be held up by it.
+	s.background(func() {
+		bctx, cancel := context.WithTimeout(s.baseCtx, 2*time.Minute)
+		defer cancel()
+		conv, err := s.conversationFor(bctx, channel, short, rev.Spec.Agent.Sink)
+		if err != nil {
+			s.log.Error("could not open a conversation for a stopped session", "session", short, "err", err)
+			return
+		}
+		s.tellStop(rev, conv, short, last)
+	})
+	return nil
+}
+
+func (s *Service) tellStop(rev, conv *api.Conversation, short, last string) {
 	text := fmt.Sprintf(`[courier stop] %q (session %s, conversation %s) ended its turn. Its last message:
 
 %s
@@ -56,8 +69,7 @@ Decide what this stop is and act — do not answer the operator's questions your
 - it reports the work finished: tell the orchestrator in one line so it can check the card and decide what is next.
 - it is waiting on its own background work, or the stop needs nothing: do nothing.`,
 		conv.Spec.Title, short, conv.Metadata.Name, strings.TrimSpace(last), conv.Metadata.Name, short)
-	s.background(func() { s.deliverTo(rev, text) })
-	return nil
+	s.deliverTo(rev, text)
 }
 
 // Letter puts a message in an agent session's mailbox, waking it if needed —
