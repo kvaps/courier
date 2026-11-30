@@ -130,12 +130,16 @@ type fakeSink struct {
 	mu        sync.Mutex
 	delivered []string
 	fail      error
+	gone      map[string]bool // sessions removed after their conversation opened
 }
 
 func (f *fakeSink) Kind() string { return "fake" }
 
 func (f *fakeSink) Resolve(_ context.Context, target string) (agent.Target, error) {
-	if target == "missing" {
+	f.mu.Lock()
+	gone := f.gone[target]
+	f.mu.Unlock()
+	if target == "missing" || gone {
 		return agent.Target{}, api.NewNotFound("agent session", target)
 	}
 	return agent.Target{Address: target, Name: target, Live: true, Wakeable: true}, nil
@@ -184,7 +188,7 @@ func newService(t *testing.T) (*Service, *fakeBackend, *fakeSink) {
 	theBackend.sink = nil
 	theBackend.mu.Unlock()
 	theSink.mu.Lock()
-	theSink.delivered, theSink.fail = nil, nil
+	theSink.delivered, theSink.fail, theSink.gone = nil, nil, nil
 	theSink.mu.Unlock()
 
 	st, err := store.Open(t.TempDir())

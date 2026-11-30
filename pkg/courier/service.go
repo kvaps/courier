@@ -90,6 +90,7 @@ func (s *Service) Start(ctx context.Context) error {
 	}
 	s.resumeReviews()
 	s.background(s.runBoards)
+	s.background(s.runGone)
 	return nil
 }
 
