@@ -153,7 +153,7 @@ func TestPressFromOutsideTheAllowListIsRefused(t *testing.T) {
 
 func TestPressFromTheAllowListReachesTheDaemon(t *testing.T) {
 	tg, stub := connected(t, map[string]any{"chat": "-100123", "allowFrom": []int64{11}})
-	sink := &recordingSink{toast: "✓ Send"}
+	sink := &recordingSink{toast: "✅ Send"}
 
 	tg.handle(context.Background(), sink, pressUpdate(11, "c-abc"))
 

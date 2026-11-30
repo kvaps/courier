@@ -159,7 +159,7 @@ func TestRenderChosenKeepsTheOfferAndNamesWhoTookIt(t *testing.T) {
 		{ID: "refuse", Label: "Refuse", Answer: "Drop it."},
 	}
 	got := RenderChosen(Body{}, "the orchestrator", choices, choices[1], "@kvaps")
-	for _, want := range []string{"▸ Send — Keep one honest sentence.", "▸ Refuse — Drop it.", `✓ @kvaps chose "Refuse" — sent as the answer`} {
+	for _, want := range []string{"▸ Send — Keep one honest sentence.", "▸ Refuse — Drop it.", `✅ @kvaps chose "Refuse" — sent as the answer`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in:\n%s", want, got)
 		}
@@ -188,7 +188,7 @@ func TestTheOutcomeOfADraftLeads(t *testing.T) {
 		{ID: "refuse", Label: "Refuse", Answer: "Drop it."},
 	}
 	chosen := RenderChosen(Body{Text: "framing"}, "orchestrator", choices, choices[0], "@kvaps")
-	if !strings.HasPrefix(chosen, `✓ @kvaps chose "Send"`) {
+	if !strings.HasPrefix(chosen, `✅ @kvaps chose "Send"`) {
 		t.Errorf("the outcome is not the first thing read:\n%s", chosen)
 	}
 	retired := RenderRetired(Body{Text: "framing"}, "orchestrator", choices, "answered by hand")

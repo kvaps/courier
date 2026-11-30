@@ -147,7 +147,7 @@ func TestAMessageOutsideAnyPostIsTurnedBack(t *testing.T) {
 // Editing a post keeps its header: the reader still needs to see whose it was.
 func TestEditingAPostKeepsItsHeader(t *testing.T) {
 	tg, stub := connected(t, map[string]any{"chat": "-100123"})
-	if err := tg.Edit(context.Background(), backend.MessageRef{Thread: "7", ID: "p41"}, "✓ answered: MySQL"); err != nil {
+	if err := tg.Edit(context.Background(), backend.MessageRef{Thread: "7", ID: "p41"}, "✅ answered: MySQL"); err != nil {
 		t.Fatal(err)
 	}
 	edits := stub.calledWith("editMessageText")

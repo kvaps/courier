@@ -288,7 +288,7 @@ func (s *Service) Press(ctx context.Context, channel string, p backend.Press) (b
 	// nothing gets pressed again. Editing the message raises no notification,
 	// so this is the only thing that happens at the moment of the tap, and what
 	// it confirms is a decision already on its way to an agent.
-	return backend.PressResult{Toast: "✓ \"" + choice.Label + "\" — sent to the agent as your answer.", Alert: true}, nil
+	return backend.PressResult{Toast: "✅ \"" + choice.Label + "\" — sent to the agent as your answer.", Alert: true}, nil
 }
 
 // answerable reports whether a question is still the one this conversation is

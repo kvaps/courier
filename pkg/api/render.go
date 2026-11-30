@@ -91,7 +91,7 @@ func RenderChosen(b Body, draftedBy string, choices []Choice, taken Choice, by s
 	if who == "" {
 		who = "the operator"
 	}
-	head := "✓ " + who + " chose \"" + taken.Label + "\" — sent as the answer"
+	head := "✅ " + who + " chose \"" + taken.Label + "\" — sent as the answer"
 	return strings.Join(append([]string{head}, draftParts(b, draftedBy, choices)...), "\n\n")
 }
 

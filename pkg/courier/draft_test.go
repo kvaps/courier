@@ -142,7 +142,7 @@ func TestPressAnswersTheQuestionWithTheDraft(t *testing.T) {
 	be.mu.Lock()
 	edit := be.edits[d.Status.Ref]
 	be.mu.Unlock()
-	if !strings.HasPrefix(edit, "✓ @tester chose \"Send\"") {
+	if !strings.HasPrefix(edit, "✅ @tester chose \"Send\"") {
 		t.Errorf("the outcome is buried in the rewritten draft:\n%s", edit)
 	}
 

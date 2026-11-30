@@ -484,5 +484,5 @@ func answeredText(b api.Body, answer string) string {
 	if r := []rune(a); len(r) > 300 {
 		a = string(r[:299]) + "…"
 	}
-	return "✓ answered: " + a + "\n\n" + b.Render("", false)
+	return "✅ answered: " + a + "\n\n" + b.Render("", false)
 }

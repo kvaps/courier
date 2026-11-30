@@ -50,7 +50,7 @@ func TestEveryPostGetsACommentButton(t *testing.T) {
 func TestASettledPostKeepsOnlyTheCommentButton(t *testing.T) {
 	tg, stub := connected(t, map[string]any{"chat": "-100123"})
 	tg.feed.setMarkup(41, `{"inline_keyboard":[[{"text":"Да","callback_data":"c1"}]]}`)
-	if err := tg.Edit(context.Background(), backend.MessageRef{ID: "p41"}, "✓ answered"); err != nil {
+	if err := tg.Edit(context.Background(), backend.MessageRef{ID: "p41"}, "✅ answered"); err != nil {
 		t.Fatal(err)
 	}
 	got := waitCalls(t, stub, "editMessageReplyMarkup", 1)[0]
@@ -65,16 +65,16 @@ func TestEditingTheDraftOrTheQuestionKeepsTheOther(t *testing.T) {
 	tg, stub := connected(t, map[string]any{"chat": "-100123"})
 	tg.feed.setText(41, "Ship it?")
 	tg.feed.setAdvice(41, "🧭 мой вывод", "мой вывод: да")
-	if err := tg.Edit(context.Background(), backend.MessageRef{ID: "d41"}, "✓ kvaps chose «Да»"); err != nil {
+	if err := tg.Edit(context.Background(), backend.MessageRef{ID: "d41"}, "✅ kvaps chose «Да»"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tg.Edit(context.Background(), backend.MessageRef{ID: "p41"}, "✓ answered: да\n\nShip it?"); err != nil {
+	if err := tg.Edit(context.Background(), backend.MessageRef{ID: "p41"}, "✅ answered: да\n\nShip it?"); err != nil {
 		t.Fatal(err)
 	}
 	edits := stub.calledWith("editMessageText")
 	last, _ := url.QueryUnescape(edits[len(edits)-1])
 	last = strings.NewReplacer(`\u003c`, "<", `\u003e`, ">").Replace(last)
-	for _, want := range []string{"✓ answered: да", "<details><summary>🧭 ✓ kvaps chose «Да»"} {
+	for _, want := range []string{"✅ answered: да", "<details><summary>🧭 ✅ kvaps chose «Да»"} {
 		if !strings.Contains(last, want) {
 			t.Errorf("the post is missing %q: %s", want, last)
 		}
