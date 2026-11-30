@@ -791,3 +791,33 @@ func TestAnAnsweredQuestionIsRewritten(t *testing.T) {
 		t.Errorf("the question now reads %q", edited)
 	}
 }
+
+// A comment under an older post of the same agent reaches the agent but does
+// not answer the newer question; one under the question's own post does.
+func TestACommentUnderAnotherPostDoesNotAnswer(t *testing.T) {
+	svc, be, sink := newService(t)
+	c := openConv(t, svc, "a", &api.AgentRef{Sink: "fake", Address: "s1"})
+	q := ask(t, svc, "a", "kube-ovn or cozyplane?")
+	m, _ := svc.messages.Get(q.Metadata.Name)
+	m.Status.Ref = "p98"
+	if _, err := svc.messages.UpdateStatus(m); err != nil {
+		t.Fatal(err)
+	}
+	receive := func(under string) {
+		sink := be.waitSink(t)
+		sink.Receive(context.Background(), "chan", backend.Inbound{
+			Thread: backend.ThreadRef(c.Status.Ref), Under: backend.MessageRef{ID: under},
+			Ref: backend.MessageRef{ID: "c1"}, Author: "@tester", Text: "about 1.20", At: time.Now().UTC(),
+		})
+	}
+	receive("p97")
+	waitFor(t, func() bool { return len(sink.got()) == 1 })
+	if got, _ := svc.messages.Get(q.Metadata.Name); !got.Open() {
+		t.Fatalf("a comment under another post answered the question: %+v", got.Status)
+	}
+	receive("p98")
+	waitFor(t, func() bool {
+		got, _ := svc.messages.Get(q.Metadata.Name)
+		return got.Status.Phase == api.PhaseAnswered
+	})
+}

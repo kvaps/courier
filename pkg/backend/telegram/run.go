@@ -156,6 +156,7 @@ func (b *Backend) handle(ctx context.Context, sink backend.Sink, up tgUpdate) {
 	}
 
 	author, authorID := "admin", "chat:"+strconv.FormatInt(channel, 10)
+	under := 0 // the post this comment is under
 	if thread == "" {
 		var ok bool
 		if author, authorID, ok = b.sender(msg, channel, group); !ok {
@@ -172,6 +173,7 @@ func (b *Backend) handle(ctx context.Context, sink backend.Sink, up tgUpdate) {
 			return
 		}
 		thread = t
+		under = post
 		b.feed.touch(post)
 		b.feed.addComments(post, 1)
 		go b.showCommentButton(ctx, post)
@@ -199,8 +201,13 @@ func (b *Backend) handle(ctx context.Context, sink backend.Sink, up tgUpdate) {
 		return // a sticker, or something with no content to carry
 	}
 
+	var underRef backend.MessageRef
+	if under > 0 {
+		underRef = postRef(ref, under)
+	}
 	sink.Receive(ctx, b.channel, backend.Inbound{
 		Thread:   ref,
+		Under:    underRef,
 		Ref:      commentRef(ref, msg.MessageID),
 		Author:   author,
 		AuthorID: authorID,

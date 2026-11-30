@@ -324,7 +324,7 @@ const heardDraftedBy = "speech recognition"
 // being decided there is nothing to confirm, and the words travel as they are.
 func (s *Service) offerHeard(ctx context.Context, conv *api.Conversation, in backend.Inbound) bool {
 	q, ok := s.openQuestion(conv)
-	if !ok {
+	if !ok || !answers(q, in) {
 		return false
 	}
 	// The reader has just spoken, so anything already on offer is older intent

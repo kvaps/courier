@@ -327,7 +327,7 @@ func (s *Service) Receive(ctx context.Context, channel string, in backend.Inboun
 // decided question keeps a live keyboard under it.
 func (s *Service) recordAnswer(ctx context.Context, conv *api.Conversation, in backend.Inbound) string {
 	q, ok := s.openQuestion(conv)
-	if !ok {
+	if !ok || !answers(q, in) {
 		return ""
 	}
 	now := in.At
@@ -485,4 +485,12 @@ func answeredText(b api.Body, answer string) string {
 		a = string(r[:299]) + "…"
 	}
 	return "✅ answered: " + a + "\n\n" + b.Render("", false)
+}
+
+// answers reports whether what the person wrote is an answer to q: it is,
+// unless the transport says it was written under some other message. A
+// comment under an older post of the same agent is a remark about that post,
+// and it reaches the agent as one, leaving the newer question open.
+func answers(q *api.Message, in backend.Inbound) bool {
+	return in.Under.ID == "" || q.Status.Ref == "" || in.Under.ID == q.Status.Ref
 }

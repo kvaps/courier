@@ -147,6 +147,11 @@ type Inbound struct {
 	// says who hears those.
 	Conversation string
 	Ref          MessageRef
+	// Under is the message this one was written under, when the transport
+	// knows it: in a feed, the post whose comments it is in. It answers a
+	// question only when it is under that question, so a word added to an
+	// older post of the same agent does not settle a newer question.
+	Under MessageRef
 	// Author is a display name for the log; it is not an identity the daemon
 	// authorises against.
 	Author string
