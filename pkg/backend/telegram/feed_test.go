@@ -270,3 +270,13 @@ func TestTidyMarkdownSeparatesTables(t *testing.T) {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+// "#148: …" at the start of a line stays text: Telegram would otherwise make
+// it a heading and drop the "#". A real heading is left alone.
+func TestTidyMarkdownKeepsIssueNumbersOutOfHeadings(t *testing.T) {
+	got := tidyMarkdown("#148: закрыто\n\n# Заголовок\n\n```\n#5500 в коде\n```\n- #5192 в списке")
+	want := "\\#148: закрыто\n\n# Заголовок\n\n```\n#5500 в коде\n```\n- #5192 в списке"
+	if got != want {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}

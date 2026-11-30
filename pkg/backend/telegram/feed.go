@@ -443,6 +443,7 @@ func tidyMarkdown(s string) string {
 		if row {
 			l = strings.TrimSpace(l)
 		}
+		l = escapeTag(l)
 		out = append(out, l)
 		prevRow = row
 		if fence {
@@ -553,4 +554,16 @@ func (f *feed) comments(post int) int {
 		return p.Comments
 	}
 	return 0
+}
+
+// escapeTag keeps a line that opens with an issue number or a hashtag, such
+// as "#148: …", from becoming a heading: Telegram reads "#" as a heading
+// marker even without the space CommonMark requires after it.
+func escapeTag(l string) string {
+	body := strings.TrimLeft(l, " ")
+	rest := strings.TrimLeft(body, "#")
+	if rest == body || rest == "" || rest[0] == ' ' || rest[0] == '\t' {
+		return l
+	}
+	return l[:len(l)-len(body)] + "\\" + body
 }
